@@ -1,5 +1,4 @@
--- Steal a Brainrot | TP Forward + Instant Steal Script
--- Mobil (Tablet) & PC Uyumlu | Türkçe Arayüz
+-- Steal a Brainrot | Tablet Uyumlu Büyük Butonlar
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -8,87 +7,50 @@ local TweenService = game:GetService("TweenService")
 
 local oyuncu = Players.LocalPlayer
 local karakter = oyuncu.Character or oyuncu.CharacterAdded:Wait()
-local insanIkisi = karakter:WaitForChild("HumanoidRootPart")
-local humanoid = karakter:WaitForChild("Humanoid")
 
 -- ======== AYARLAR ========
-local TP_MESAFE = 20          -- İleriye ışınlanma mesafesi (studs)
-local STEAL_MENZIL = 10       -- Otomatik çalma menzili (studs)
+local TP_MESAFE = 20
+local STEAL_MENZIL = 10
 local STEAL_AKTIF = false
-local TP_BEKLEME = 0.5        -- TP cooldown (saniye)
+local TP_BEKLEME = 0.5
 local sonTPZamani = 0
 
--- ======== GUI OLUŞTURMA ========
+-- ======== GUI ========
 local screenGui = Instance.new("ScreenGui")
 screenGui.Name = "BrainrotGui"
 screenGui.ResetOnSpawn = false
-screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+screenGui.IgnoreGuiInset = true
 screenGui.Parent = oyuncu.PlayerGui
 
--- Ana çerçeve
-local anaFrame = Instance.new("Frame")
-anaFrame.Size = UDim2.new(0, 220, 0, 160)
-anaFrame.Position = UDim2.new(0.5, -110, 1, -180)
-anaFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 30)
-anaFrame.BorderSizePixel = 0
-anaFrame.Active = true
-anaFrame.Draggable = true -- Sürüklenebilir
-anaFrame.Parent = screenGui
-
--- Köşe yuvarlama
-local uiCorner = Instance.new("UICorner")
-uiCorner.CornerRadius = UDim.new(0, 12)
-uiCorner.Parent = anaFrame
-
--- Başlık
-local baslik = Instance.new("TextLabel")
-baslik.Size = UDim2.new(1, 0, 0, 35)
-baslik.Position = UDim2.new(0, 0, 0, 0)
-baslik.BackgroundColor3 = Color3.fromRGB(100, 50, 200)
-baslik.BorderSizePixel = 0
-baslik.Text = "🧠 Brainrot Hırsız"
-baslik.TextColor3 = Color3.new(1, 1, 1)
-baslik.TextScaled = true
-baslik.Font = Enum.Font.GothamBold
-baslik.Parent = anaFrame
-
-local baslikKose = Instance.new("UICorner")
-baslikKose.CornerRadius = UDim.new(0, 12)
-baslikKose.Parent = baslik
-
--- ======== TP FORWARD BUTONU ========
+-- TP BUTONU (Sol alt köşe, büyük)
 local tpButon = Instance.new("TextButton")
-tpButon.Size = UDim2.new(0.85, 0, 0, 45)
-tpButon.Position = UDim2.new(0.075, 0, 0, 45)
-tpButon.BackgroundColor3 = Color3.fromRGB(60, 120, 255)
+tpButon.Size = UDim2.new(0, 160, 0, 80)
+tpButon.Position = UDim2.new(0, 20, 1, -110)
+tpButon.BackgroundColor3 = Color3.fromRGB(50, 100, 255)
 tpButon.BorderSizePixel = 0
-tpButon.Text = "⚡ İleri Işınlan (TP)"
+tpButon.Text = "⚡ TP İLERİ"
 tpButon.TextColor3 = Color3.new(1, 1, 1)
 tpButon.TextScaled = true
 tpButon.Font = Enum.Font.GothamBold
-tpButon.Parent = anaFrame
+tpButon.Parent = screenGui
 
-local tpKose = Instance.new("UICorner")
-tpKose.CornerRadius = UDim.new(0, 8)
-tpKose.Parent = tpButon
+Instance.new("UICorner", tpButon).CornerRadius = UDim.new(0, 16)
 
--- ======== INSTANT STEAL BUTONU ========
+-- STEAL BUTONU (Sağ alt köşe, büyük)
 local stealButon = Instance.new("TextButton")
-stealButon.Size = UDim2.new(0.85, 0, 0, 45)
-stealButon.Position = UDim2.new(0.075, 0, 0, 100)
-stealButon.BackgroundColor3 = Color3.fromRGB(220, 60, 60)
+stealButon.Size = UDim2.new(0, 160, 0, 80)
+stealButon.Position = UDim2.new(1, -180, 1, -110)
+stealButon.BackgroundColor3 = Color3.fromRGB(220, 50, 50)
 stealButon.BorderSizePixel = 0
-stealButon.Text = "🫳 Anında Çal: KAPALI"
+stealButon.Text = "🫳 STEAL\nKAPALI"
 stealButon.TextColor3 = Color3.new(1, 1, 1)
 stealButon.TextScaled = true
 stealButon.Font = Enum.Font.GothamBold
-stealButon.Parent = anaFrame
+stealButon.Parent = screenGui
 
-local stealKose = Instance.new("UICorner")
-stealKose.CornerRadius = UDim.new(0, 8)
-stealKose.Parent = stealButon
+Instance.new("UICorner", stealButon).CornerRadius = UDim.new(0, 16)
 
--- ======== TP FORWARD FONKSİYONU ========
+-- ======== TP FONKSİYONU ========
 local function tpIleri()
     local simdi = tick()
     if simdi - sonTPZamani < TP_BEKLEME then return end
@@ -96,90 +58,81 @@ local function tpIleri()
 
     karakter = oyuncu.Character
     if not karakter then return end
-    insanIkisi = karakter:FindFirstChild("HumanoidRootPart")
-    if not insanIkisi then return end
+    local hrp = karakter:FindFirstChild("HumanoidRootPart")
+    if not hrp then return end
 
-    -- Karakterin baktığı yönde ileriye ışınla
-    local bakisYonu = insanIkisi.CFrame.LookVector
-    local yeniKonum = insanIkisi.CFrame.Position + (bakisYonu * TP_MESAFE)
+    local yeniKonum = hrp.CFrame.Position + (hrp.CFrame.LookVector * TP_MESAFE)
+    TweenService:Create(hrp, TweenInfo.new(0.15, Enum.EasingStyle.Quad), {
+        CFrame = CFrame.new(yeniKonum) * (hrp.CFrame - hrp.CFrame.Position)
+    }):Play()
 
-    -- Animasyonlu ışınlanma efekti
-    local tweenBilgi = TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-    local tween = TweenService:Create(insanIkisi, tweenBilgi, {
-        CFrame = CFrame.new(yeniKonum) * (insanIkisi.CFrame - insanIkisi.CFrame.Position)
-    })
-    tween:Play()
-
-    -- Buton animasyonu
-    tpButon.BackgroundColor3 = Color3.fromRGB(30, 80, 200)
-    task.delay(0.3, function()
-        tpButon.BackgroundColor3 = Color3.fromRGB(60, 120, 255)
+    -- Buton efekti
+    tpButon.BackgroundColor3 = Color3.fromRGB(20, 60, 180)
+    task.delay(0.2, function()
+        tpButon.BackgroundColor3 = Color3.fromRGB(50, 100, 255)
     end)
 end
 
--- ======== INSTANT STEAL FONKSİYONU ========
+-- ======== STEAL FONKSİYONU ========
 local function esyalariTara()
     karakter = oyuncu.Character
     if not karakter then return end
-    insanIkisi = karakter:FindFirstChild("HumanoidRootPart")
-    if not insanIkisi then return end
+    local hrp = karakter:FindFirstChild("HumanoidRootPart")
+    if not hrp then return end
 
-    local karakterKonumu = insanIkisi.Position
-
-    -- Workspace içindeki tüm nesneleri tara
     for _, nesne in ipairs(workspace:GetDescendants()) do
-        if nesne:IsA("BasePart") or nesne:IsA("Model") then
-            local nesneKonumu
+        local konum
+        if nesne:IsA("BasePart") then
+            konum = nesne.Position
+        elseif nesne:IsA("Model") then
+            local p = nesne.PrimaryPart or nesne:FindFirstChildWhichIsA("BasePart")
+            if p then konum = p.Position end
+        end
 
-            if nesne:IsA("BasePart") then
-                nesneKonumu = nesne.Position
-            elseif nesne:IsA("Model") then
-                local kokParca = nesne.PrimaryPart or nesne:FindFirstChildWhichIsA("BasePart")
-                if kokParca then
-                    nesneKonumu = kokParca.Position
+        if konum and (hrp.Position - konum).Magnitude <= STEAL_MENZIL then
+            local rs = game:GetService("ReplicatedStorage")
+            for _, isim in ipairs({"StealItem","CollectItem","PickupItem","Steal","Collect"}) do
+                local remote = rs:FindFirstChild(isim)
+                if remote and remote:IsA("RemoteEvent") then
+                    pcall(function() remote:FireServer(nesne) end)
                 end
             end
-
-            if nesneKonumu then
-                local mesafe = (karakterKonumu - nesneKonumu).Magnitude
-
-                -- Menzil içindeyse ve çalınabilir eşyaysa al
-                if mesafe <= STEAL_MENZIL then
-                    -- Oyunun kendi "collect" veya "steal" remote'unu tetikle
-                    -- Steal a Brainrot'a özel RemoteEvent araması
-                    local remotelar = {
-                        game:GetService("ReplicatedStorage"):FindFirstChild("StealItem"),
-                        game:GetService("ReplicatedStorage"):FindFirstChild("CollectItem"),
-                        game:GetService("ReplicatedStorage"):FindFirstChild("PickupItem"),
-                        game:GetService("ReplicatedStorage"):FindFirstChild("Steal"),
-                    }
-
-                    for _, remote in ipairs(remotelar) do
-                        if remote and remote:IsA("RemoteEvent") then
-                            pcall(function()
-                                remote:FireServer(nesne)
-                            end)
-                        end
-                    end
-
-                    -- Alternatif: Touch tetikleyici
-                    pcall(function()
-                        local parca = nesne:IsA("BasePart") and nesne or nesne:FindFirstChildWhichIsA("BasePart")
-                        if parca then
-                            parca.Touched:Fire(insanIkisi)
-                        end
-                    end)
-                end
-            end
+            pcall(function()
+                local p = nesne:IsA("BasePart") and nesne or nesne:FindFirstChildWhichIsA("BasePart")
+                if p then p.Touched:Fire(hrp) end
+            end)
         end
     end
 end
 
 -- ======== BUTON OLAYLARI ========
 tpButon.MouseButton1Click:Connect(tpIleri)
-tpButon.TouchTap:Connect(tpIleri) -- Tablet desteği
 
 stealButon.MouseButton1Click:Connect(function()
     STEAL_AKTIF = not STEAL_AKTIF
     if STEAL_AKTIF then
-        stealButon.Text = "🫳 Anında Çal: AÇIK"
+        stealButon.Text = "🫳 STEAL\nACIK"
+        stealButon.BackgroundColor3 = Color3.fromRGB(40, 180, 70)
+    else
+        stealButon.Text = "🫳 STEAL\nKAPALI"
+        stealButon.BackgroundColor3 = Color3.fromRGB(220, 50, 50)
+    end
+end)
+
+-- Klavye (PC için)
+UserInputService.InputBegan:Connect(function(girdi, islendi)
+    if islendi then return end
+    if girdi.KeyCode == Enum.KeyCode.F then tpIleri() end
+    if girdi.KeyCode == Enum.KeyCode.G then stealButon.MouseButton1Click:Fire() end
+end)
+
+-- ======== ANA DÖNGÜ ========
+RunService.Heartbeat:Connect(function()
+    if STEAL_AKTIF then esyalariTara() end
+end)
+
+oyuncu.CharacterAdded:Connect(function(yeni)
+    karakter = yeni
+end)
+
+print("✅ Yüklendi! | Sol alt = TP | Sağ alt = Steal")
